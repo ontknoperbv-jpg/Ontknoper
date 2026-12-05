@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ontknoper AI Studio</title>
+<style>
+body {
+  background:#080d15;
+  color:#e6edf3;
+  font-family:Arial,sans-serif;
+  padding:18px;
+}
+h1 {color:#d4af37;font-size:25px;}
+h2 {color:#d4af37;font-size:19px;}
+section {
+  background:#141c29;
+  padding:18px;
+  margin:16px 0;
+  border-radius:14px;
+}
+button,select,textarea {
+  box-sizing:border-box;
+  width:100%;
+  padding:14px;
+  margin:8px 0;
+  border:1px solid #354050;
+  border-radius:10px;
+  background:#202b3b;
+  color:white;
+}
+button {
+  background:#d4af37;
+  color:black;
+  font-weight:bold;
+}
+label {display:block;margin:12px 0;}
+input[type=range] {width:100%;}
+img {max-width:100%;border-radius:12px;}
+</style>
+</head>
+<body>
+
+<h1>ONTKNOPER PRIVATE AI STUDIO</h1>
+<p>THOR 2.0 — Local First</p>
+
+<section>
+<h2>Local Dream</h2>
+<button onclick="connect()">Test verbinding</button>
+<p id="status">Nog niet verbonden</p>
+</section>
+
+<section>
+<h2>Photo & Character Studio</h2>
+<input type="file" accept="image/*"
+onchange="preview(this)">
+<img id="photo">
+<textarea id="prompt"
+placeholder="Beschrijf je creatieve opdracht"></textarea>
+</section>
+
+<section>
+<h2>Graphics Studio</h2>
+<label>Resolutie</label>
+<select id="resolution">
+<option>480p</option>
+<option>720p</option>
+<option selected>1080p</option>
+</select>
+
+<label>Videolengte</label>
+<select id="duration">
+<option>5</option>
+<option>10</option>
+<option selected>30</option>
+</select>
+
+<label>Beweging</label>
+<input id="motion" type="range"
+min="0" max="100" value="65">
+
+<label>Grafische details</label>
+<input id="detail" type="range"
+min="0" max="100" value="80">
+</section>
+
+<section>
+<h2>THOR Evolution</h2>
+<label><input id="updates" type="checkbox">
+Wekelijkse gratis modelupdates</label>
+
+<label><input id="install" type="checkbox">
+Automatische modelinstallatie</label>
+
+<label><input id="premium" type="checkbox">
+Betaalde generatie toestaan</label>
+
+<label>Budget per opdracht (€)</label>
+<input id="budget" type="number"
+min="0" max="22" value="22">
+
+<button onclick="save()">Instellingen opslaan</button>
+<p id="saved"></p>
+</section>
+
+<script>
+function connect(){
+  document.getElementById("status").textContent =
+    "Verbinding controleren...";
+  if(window.THOR){
+    THOR.checkConnection();
+  }else{
+    document.getElementById("status").textContent =
+      "Android-bridge niet beschikbaar";
+  }
+}
+
+window.onThorResult=function(result){
+  document.getElementById("status").textContent =
+    result.ok ? "Local Dream verbonden" :
+    "Verbindingsfout: "+(result.error||result.status);
+};
+
+function preview(input){
+  if(!input.files.length)return;
+  const reader=new FileReader();
+  reader.onload=function(){
+    document.getElementById("photo").src=reader.result;
+  };
+  reader.readAsDataURL(input.files[0]);
+}
+
+const fields=[
+"resolution","duration","motion","detail",
+"updates","install","premium","budget"
+];
+
+function save(){
+  const config={};
+  fields.forEach(id=>{
+    const el=document.getElementById(id);
+    config[id]=el.type==="checkbox"?
+      el.checked:el.value;
+  });
+  localStorage.setItem("thor_config",
+    JSON.stringify(config));
+  document.getElementById("saved").textContent =
+    "Instellingen lokaal opgeslagen";
+}
+
+try{
+  const config=JSON.parse(
+    localStorage.getItem("thor_config")||"{}");
+  fields.forEach(id=>{
+    if(config[id]===undefined)return;
+    const el=document.getElementById(id);
+    if(el.type==="checkbox"){
+      el.checked=config[id];
+    }else{
+      el.value=config[id];
+    }
+  });
+}catch(e){}
+</script>
+</body>
+</html>
