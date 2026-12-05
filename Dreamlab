@@ -1,0 +1,12 @@
+Ontknoper/
+├── .github/workflows/build.yml
+├── settings.gradle.kts
+├── build.gradle.kts
+└── app/
+    ├── build.gradle.kts
+    └── src/main/
+        ├── AndroidManifest.xml
+        ├── java/nl/ontknoper/studio/
+        │   └── MainActivity.kt
+        └── assets/
+            └── index.html
