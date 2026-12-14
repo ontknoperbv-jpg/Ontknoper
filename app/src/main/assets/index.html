@@ -56,7 +56,9 @@ img {max-width:100%;border-radius:12px;}
 onchange="preview(this)">
 <img id="photo">
 <button onclick="downloadPhoto()">Afbeelding opslaan</button>
+<button onclick="sharePhoto()">Afbeelding delen</button>
 <p id="downloadStatus"></p>
+<p id="shareStatus"></p>
 <textarea id="prompt"
 placeholder="Beschrijf je creatieve opdracht"></textarea>
 </section>
@@ -151,6 +153,27 @@ window.onThorDownloadResult=function(result){
   document.getElementById("downloadStatus").textContent =
     result.ok ? "Opgeslagen in Foto's/Ontknoper" :
     "Opslaan mislukt: "+(result.error||"Onbekende fout");
+};
+
+function sharePhoto(){
+  const photo=document.getElementById("photo");
+  const status=document.getElementById("shareStatus");
+  if(!photo.hasAttribute("src")){
+    status.textContent="Selecteer eerst een afbeelding";
+    return;
+  }
+  status.textContent="Deelvenster openen...";
+  if(window.THOR){
+    THOR.shareImage(photo.src);
+  }else{
+    status.textContent="Android-bridge niet beschikbaar";
+  }
+}
+
+window.onThorShareResult=function(result){
+  document.getElementById("shareStatus").textContent =
+    result.ok ? "Deelvenster geopend" :
+    "Delen mislukt: "+(result.error||"Onbekende fout");
 };
 
 const fields=[

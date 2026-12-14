@@ -2,6 +2,7 @@ package nl.ontknoper.studio
 
 import android.os.Bundle
 import android.content.ContentValues
+import android.content.Intent
 import android.os.Environment
 import android.provider.MediaStore
 import android.util.Base64
@@ -10,6 +11,8 @@ import android.webkit.WebViewClient
 import android.webkit.WebResourceRequest
 import android.webkit.JavascriptInterface
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.FileProvider
+import java.io.File
 import java.io.IOException
 import java.net.URL
 import java.net.HttpURLConnection
@@ -42,6 +45,75 @@ class MainActivity : AppCompatActivity() {
     }
 
     inner class ThorBridge {
+
+        @JavascriptInterface
+        fun shareImage(dataUrl: String) {
+            val comma = dataUrl.indexOf(',')
+            if (!dataUrl.startsWith("data:image/") || comma < 0) {
+                showShareResult(false, "Geen geldige afbeelding geselecteerd")
+                return
+            }
+
+            Thread {
+                val result = try {
+                    val mimeType = dataUrl.substring(5, comma).substringBefore(';')
+                    val bytes = Base64.decode(
+                        dataUrl.substring(comma + 1),
+                        Base64.DEFAULT
+                    )
+                    val extension = when (mimeType) {
+                        "image/png" -> "png"
+                        "image/webp" -> "webp"
+                        else -> "jpg"
+                    }
+                    val file = File(cacheDir, "ontknoper-share.$extension")
+                    file.outputStream().use { it.write(bytes) }
+
+                    val uri = FileProvider.getUriForFile(
+                        this@MainActivity,
+                        "$packageName.fileprovider",
+                        file
+                    )
+                    val share = Intent(Intent.ACTION_SEND).apply {
+                        type = mimeType
+                        putExtra(Intent.EXTRA_STREAM, uri)
+                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    }
+
+                    runOnUiThread {
+                        startActivity(
+                            Intent.createChooser(share, "Afbeelding delen")
+                        )
+                    }
+                    JSONObject().put("ok", true)
+                } catch (e: Exception) {
+                    JSONObject()
+                        .put("ok", false)
+                        .put("error", e.message ?: "Afbeelding kon niet worden gedeeld")
+                }
+
+                showShareResult(
+                    result.optBoolean("ok"),
+                    if (result.optBoolean("ok")) "" else
+                        result.optString("error")
+                )
+            }.start()
+        }
+
+        private fun showShareResult(ok: Boolean, message: String) {
+            runOnUiThread {
+                if (!isDestroyed) {
+                    val result = JSONObject()
+                        .put("ok", ok)
+                        .put("error", message)
+                    web.evaluateJavascript(
+                        "window.onThorShareResult && window.onThorShareResult(" +
+                            result.toString() + ");",
+                        null
+                    )
+                }
+            }
+        }
 
         @JavascriptInterface
         fun downloadImage(dataUrl: String) {
