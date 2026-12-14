@@ -55,6 +55,8 @@ img {max-width:100%;border-radius:12px;}
 <input type="file" accept="image/*"
 onchange="preview(this)">
 <img id="photo">
+<button onclick="downloadPhoto()">Afbeelding opslaan</button>
+<p id="downloadStatus"></p>
 <textarea id="prompt"
 placeholder="Beschrijf je creatieve opdracht"></textarea>
 </section>
@@ -129,6 +131,27 @@ function preview(input){
   };
   reader.readAsDataURL(input.files[0]);
 }
+
+function downloadPhoto(){
+  const photo=document.getElementById("photo");
+  const status=document.getElementById("downloadStatus");
+  if(!photo.hasAttribute("src")){
+    status.textContent="Selecteer eerst een afbeelding";
+    return;
+  }
+  status.textContent="Afbeelding opslaan...";
+  if(window.THOR){
+    THOR.downloadImage(photo.src);
+  }else{
+    status.textContent="Android-bridge niet beschikbaar";
+  }
+}
+
+window.onThorDownloadResult=function(result){
+  document.getElementById("downloadStatus").textContent =
+    result.ok ? "Opgeslagen in Foto's/Ontknoper" :
+    "Opslaan mislukt: "+(result.error||"Onbekende fout");
+};
 
 const fields=[
 "resolution","duration","motion","detail",
