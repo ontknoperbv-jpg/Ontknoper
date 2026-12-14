@@ -1,11 +1,16 @@
 package nl.ontknoper.studio
 
 import android.os.Bundle
+import android.content.ContentValues
+import android.os.Environment
+import android.provider.MediaStore
+import android.util.Base64
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.webkit.WebResourceRequest
 import android.webkit.JavascriptInterface
 import androidx.appcompat.app.AppCompatActivity
+import java.io.IOException
 import java.net.URL
 import java.net.HttpURLConnection
 import org.json.JSONObject
@@ -37,6 +42,66 @@ class MainActivity : AppCompatActivity() {
     }
 
     inner class ThorBridge {
+
+        @JavascriptInterface
+        fun downloadImage(dataUrl: String) {
+            Thread {
+                val result = try {
+                    val comma = dataUrl.indexOf(',')
+                    if (!dataUrl.startsWith("data:image/") || comma < 0) {
+                        throw IllegalArgumentException("Geen geldige afbeelding geselecteerd")
+                    }
+
+                    val mimeType = dataUrl.substring(5, comma).substringBefore(';')
+                    val bytes = Base64.decode(
+                        dataUrl.substring(comma + 1),
+                        Base64.DEFAULT
+                    )
+                    val extension = when (mimeType) {
+                        "image/png" -> "png"
+                        "image/webp" -> "webp"
+                        else -> "jpg"
+                    }
+                    val values = ContentValues().apply {
+                        put(MediaStore.Images.Media.DISPLAY_NAME,
+                            "ontknoper-${System.currentTimeMillis()}.$extension")
+                        put(MediaStore.Images.Media.MIME_TYPE, mimeType)
+                        put(MediaStore.Images.Media.RELATIVE_PATH,
+                            Environment.DIRECTORY_PICTURES + "/Ontknoper")
+                        put(MediaStore.Images.Media.IS_PENDING, 1)
+                    }
+
+                    val resolver = contentResolver
+                    val uri = resolver.insert(
+                        MediaStore.Images.Media.EXTERNAL_CONTENT_URI,
+                        values
+                    ) ?: throw IOException("Afbeelding kon niet worden aangemaakt")
+
+                    resolver.openOutputStream(uri)?.use { it.write(bytes) }
+                        ?: throw IOException("Afbeeldingsbestand kon niet worden geopend")
+
+                    values.clear()
+                    values.put(MediaStore.Images.Media.IS_PENDING, 0)
+                    resolver.update(uri, values, null, null)
+
+                    JSONObject().put("ok", true)
+                } catch (e: Exception) {
+                    JSONObject()
+                        .put("ok", false)
+                        .put("error", e.message ?: "Afbeelding kon niet worden opgeslagen")
+                }
+
+                runOnUiThread {
+                    if (!isDestroyed) {
+                        web.evaluateJavascript(
+                            "window.onThorDownloadResult && window.onThorDownloadResult(" +
+                                result.toString() + ");",
+                            null
+                        )
+                    }
+                }
+            }.start()
+        }
 
         @JavascriptInterface
         fun checkConnection() {
